@@ -12,9 +12,17 @@ test("December wall hanging remains isolated and unorderable", () => {
   assert.ok(!SEED_PRODUCTS.some(p=>p.slug===slug));
   assert.equal(SEED_PRODUCTS.find(p=>p.id===193).basePriceCents,3500);
   assert.ok(fs.statSync(path.join(root,image)).size>0);
-  for (const entry of ["christmas-collection.html","js/product-catalogue.js"]) {
-    assert.ok(!fs.readFileSync(path.join(root,entry),"utf8").includes(slug),entry);
-  }
+  assert.ok(!fs.readFileSync(path.join(root,"js/product-catalogue.js"),"utf8").includes(slug));
+  const christmas=fs.readFileSync(path.join(root,"christmas-collection.html"),"utf8");
+  const christmasFeature=christmas.match(/<article class="christmas-december-feature"[\s\S]*?<\/article>/)[0];
+  assert.ok(christmasFeature.includes(image));
+  assert.ok(christmasFeature.includes("CA$199.99"));
+  assert.match(christmasFeature,/>Design preview<\/small>/);
+  assert.doesNotMatch(christmasFeature,/<(?:form|button)\b|data-product-id|229\.99/);
+  assert.deepEqual([...christmasFeature.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),[
+    "create.html?design="+slug+"#homeDesignBuilder"
+  ]);
+  assert.equal((christmas.match(/class="product-card" data-favourite-key=/g)||[]).length,20);
   for (const entry of ["monthly-exclusive.html","index.html","collections.html"]) {
     const html=fs.readFileSync(path.join(root,entry),"utf8");
     assert.ok(html.includes(image),entry);

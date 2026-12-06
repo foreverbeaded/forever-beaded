@@ -18,13 +18,14 @@ test("December wall hanging remains isolated and unorderable", () => {
     const html=fs.readFileSync(path.join(root,entry),"utf8");
     assert.ok(html.includes(image),entry);
     assert.doesNotMatch(html,/November Exclusive|november-2026|glow-in-the-dark-christmas-ornament/i,entry);
+    assert.doesNotMatch(html,/Coming Soon|Estimated launch price|Approved design reference|five hours/i,entry);
   }
   const monthly=fs.readFileSync(path.join(root,"monthly-exclusive.html"),"utf8");
   const card=monthly.match(/<article class="monthly-exclusive-card"[\s\S]*?<\/article>/)[0];
   assert.match(card,/data-status="draft"/);
-  assert.match(card,/Coming Soon/);
-  assert.ok(card.includes("December Limited Edition &mdash; Design Preview"));
-  assert.ok(card.includes("Estimated launch price: CA$199.99"));
+  assert.match(card,/>December Limited Edition<\/p>/);
+  assert.match(card,/>Design preview<\/p>/);
+  assert.ok(card.includes(">CA$199.99</p>"));
   assert.doesNotMatch(card,/<(?:form|button|a)\b|data-product-id|229\.99/);
   const app=fs.readFileSync(path.join(root,"js/app.js"),"utf8");
   assert.doesNotMatch(app,/November|november-2026|design=glow-in-the-dark-christmas-ornament/i);

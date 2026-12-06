@@ -805,7 +805,7 @@ test("Christmas draft uses one trusted identity for every supplied standalone de
   assert.match(autumnTree?.description || "", /October Exclusive/i);
   assert.doesNotMatch(monthlyPage, /design=autumn-tree|October Exclusive|Previous Exclusives|previousExclusivesHeading/);
   assert.match(monthlyPage, /Merry Christmas Beaded Wall Hanging/);
-  assert.match(monthlyPage, /Coming Soon/);
+  assert.match(monthlyPage, />Design preview<\/p>/);
   assert.match(monthlyPage, /images\/christmas-collection\/christmas-scenic-background\.png/);
   assert.match(monthlyPage, /class="monthly-exclusive-card" data-exclusive-search-item data-status="draft"/);
   assert.equal((monthlyPage.match(/class="monthly-exclusive-card"/g) || []).length, 1);

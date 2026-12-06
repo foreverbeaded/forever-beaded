@@ -246,7 +246,7 @@
     const requestedUrl = customDesignSelected
       ? customReferenceImageDataUrl
       : (product?.referenceImageUrl || product?.imageUrl || "");
-    const requestedAlt = `${productName} handmade beaded keychain`;
+    const requestedAlt = isWallHangingProduct(product) ? `${productName} design reference` : `${productName} handmade beaded keychain`;
 
     const showFallbackMessage = (message = `No approved image is currently available for ${productName}.`) => {
       image.classList.remove("is-changing");
@@ -298,12 +298,14 @@
     preload.src = requestedUrl;
   };
 
-  const wallHangingPreviewSlug = () => document.getElementById("wallHangingPreview")?.dataset.designSlug;
+  const wallHanging = window.FOREVER_BEADED_WALL_HANGING;
+  const wallHangingPreviewSlug = () => wallHanging?.product.slug;
+  const isWallHangingProduct = product => Boolean(wallHanging && product === wallHanging.product);
   const isWallHangingPreviewSelected = () => Boolean(wallHangingPreviewSlug()
     && document.getElementById("homeTreasureDesign")?.value === wallHangingPreviewSlug());
 
   const getSelectedProduct = () => {
-    if (isWallHangingPreviewSelected()) return null;
+    if (isWallHangingPreviewSelected()) return wallHanging.product;
     const designDropdown = document.getElementById("homeTreasureDesign");
     const selectedSlug = String(designDropdown?.value || "").trim();
     const selectedProduct = productCatalogue.find(product => product.slug === selectedSlug);
@@ -418,6 +420,11 @@
     const select = document.getElementById("homeTreasureHardware");
     const previewCard = document.getElementById("homeHardwarePreviewCard");
     const enabled = productUsesSelectableHardware(product);
+    const wallFinish = document.getElementById("wallHangingFinishField");
+    if (wallFinish) {
+      wallFinish.hidden = !isWallHangingProduct(product);
+      document.getElementById("wallHangingFinish").disabled = wallFinish.hidden;
+    }
     if (field) field.hidden = !enabled;
     if (previewCard) previewCard.hidden = !enabled;
     if (select) {
@@ -470,7 +477,7 @@
   };
 
   const previewSelectionRows = (selections) => [
-    { label: "Main", colour: selections?.mainColour || "Purple" },
+    { label: selections?.mainLabel || "Main", colour: selections?.mainColour || "Purple" },
     ...(selections?.partSelections || []).map(selection => ({ label: selection.part, colour: selection.colour })),
     { label: "Accent", colour: selections?.accentColour || "Gold" }
   ].filter(selection => !isNoColour(selection.colour));
@@ -488,6 +495,10 @@
   };
 
   const renderBeadPattern = (preview, product, colours, selections) => {
+    if (isWallHangingProduct(product)) {
+      wallHanging.render(preview,selections,getPersonalizationState().text,normalizeColour);
+      return;
+    }
     const pattern = product?.previewPattern;
     preview.className = "home-preview-beads";
     preview.removeAttribute("data-placeholder");
@@ -592,7 +603,7 @@
     if (wallHangingSlug) {
       const group = document.createElement("optgroup");
       group.label = "December Limited Edition";
-      group.append(new Option(document.getElementById("wallHangingTitle").textContent, wallHangingSlug));
+      group.append(new Option(wallHanging.product.name, wallHangingSlug));
       select.append(group);
     }
     if (invalidRequestedDesign()) {
@@ -699,6 +710,10 @@
     input.maxLength = Math.min(40, Math.max(1, Number(product?.personalizationMaxLength) || 40));
     input.placeholder = String(product?.personalizationPlaceholder || "e.g. Natalie");
     if (label) label.textContent = String(product?.personalizationLabel || "Personalization / Name");
+    const letteringHelp=document.getElementById("wallHangingLetteringHelp");
+    if(letteringHelp) letteringHelp.hidden=!isWallHangingProduct(product);
+    if(isWallHangingProduct(product)) input.setAttribute("aria-describedby","wallHangingLetteringHelp");
+    else if(input.getAttribute("aria-describedby")==="wallHangingLetteringHelp") input.removeAttribute("aria-describedby");
     input.setCustomValidity("");
   };
 
@@ -743,7 +758,7 @@
     return ["Body details", "Small details"];
   };
 
-  const colourOptionMarkup = (selected) => optionalCustomizerColourOptions
+  const colourOptionMarkup = (selected, optional = true) => (optional ? optionalCustomizerColourOptions : customizerColourOptions)
     .map(colour => `<option value="${colour}"${colour === selected ? " selected" : ""}>${colour}</option>`)
     .join("");
 
@@ -759,6 +774,13 @@
     const accent = document.getElementById("homeAccentColourSwatches");
     const parts = document.getElementById("homePartColourControls");
     if (!customizer || !main || !accent || !parts) return;
+    const wall=isWallHangingProduct(product);
+    const mainLabel=wall?"Background":"Main";
+    const heading=document.getElementById("homeMainColourHeading");
+    const help=document.getElementById("homeMainColourHelp");
+    if(heading) heading.textContent=wall?"Main Colour — Background":"Main Colour";
+    if(help) help.textContent=wall?"Choose the background bead colour.":"Choose the main or base colour of the design.";
+    main.setAttribute("aria-label",mainLabel+" colour");
 
     const slug = product?.slug || "custom-idea";
     if (customizer.dataset.design !== slug) {
@@ -766,7 +788,7 @@
       const mainDefault = customizerColourOptions.includes(defaults[0]) ? defaults[0] : "Purple";
       const accentDefault = isCustomProduct(product) || product?.previewSupportsAccent === false
         ? "No Color"
-        : (customizerColourOptions.includes(defaults[2]) ? defaults[2] : "Gold");
+        : (wall ? wallHanging.product.previewAccentDefault : customizerColourOptions.includes(defaults[2]) ? defaults[2] : "Gold");
       main.innerHTML = swatchMarkup("mainColour", mainDefault);
       accent.innerHTML = swatchMarkup("accentColour", accentDefault, true);
       parts.innerHTML = colourPartsForProduct(product).map((part, index) => {
@@ -778,7 +800,7 @@
             : customizerColourOptions.includes(defaults[(index + 1) % defaults.length])
             ? defaults[(index + 1) % defaults.length]
             : "Cream");
-        return `<label class="part-colour-row"><span>${part}</span><select name="partColour" data-part="${part}">${colourOptionMarkup(selected)}</select></label>`;
+        return `<label class="part-colour-row"><span>${part}</span><select name="partColour" data-part="${part}">${colourOptionMarkup(selected, !wall)}</select></label>`;
       }).join("");
       customizer.dataset.design = slug;
     }
@@ -821,10 +843,14 @@
         ...(isNoColour(accentColour) ? [] : [`Accent: ${accentColour}`])
       ].join("; ");
     }
-    return { mainColour, accentColour, partSelections };
+    return { mainColour, accentColour, partSelections, mainLabel };
   };
 
   const renderFinishedTreasurePicture = (preview, product, selections, renderOptions = {}) => {
+    if (isWallHangingProduct(product)) {
+      wallHanging.render(preview,selections,getPersonalizationState().text,normalizeColour);
+      return;
+    }
     preview.className = "home-preview-beads finished-custom-preview";
     preview.removeAttribute("data-placeholder");
     preview.dataset.design = product?.slug || "unavailable";
@@ -1081,22 +1107,19 @@
   const renderHomeTreasurePreview = () => {
     const preview = document.getElementById("homeTreasurePreview");
     if (!preview) return;
-    const wallHanging = document.getElementById("wallHangingPreview");
-    if (wallHanging) {
+    const wallReference = document.getElementById("wallHangingReferenceCaption");
+    if (wallReference) {
       const selected = isWallHangingPreviewSelected();
-      const layout = wallHanging.closest(".chapter-two-layout");
+      const layout = wallReference.closest(".chapter-two-layout");
       const wasSelected = layout.classList.contains("is-wall-hanging-preview");
-      wallHanging.hidden = !selected;
+      wallReference.hidden = !selected;
       layout.classList.toggle("is-wall-hanging-preview", selected);
-      document.getElementById("designerIntro").hidden = selected;
+      document.getElementById("designerIntro").textContent = selected
+        ? "Choose your bead colours, lettering, hanging finish and quantity. The preview updates as your idea takes shape."
+        : "Choose a design, colours, hardware, and quantity. The preview updates as your idea begins to take shape.";
       if (selected || wasSelected) {
         const button = document.getElementById("homeTreasureButton");
         button.disabled = selected || button.form.dataset.submitting === "true";
-      }
-      if (selected) {
-        document.getElementById("selectedDesignSummary").textContent =
-          "Selected Design: " + document.getElementById("wallHangingTitle").textContent;
-        return;
       }
     }
 
@@ -1148,10 +1171,10 @@
       renderCustomIdeaNotice(showcasePreview, colourSelections);
     } else {
       renderBeadPattern(preview, product, colours, colourSelections);
-      renderFinishedTreasurePicture(showcasePreview, product, colourSelections);
+      if (!isWallHangingProduct(product)) renderFinishedTreasurePicture(showcasePreview, product, colourSelections);
     }
-    if (showcasePreview) showcasePreview.hidden = false;
-    if (showcaseImage) showcaseImage.hidden = true;
+    if (showcasePreview) showcasePreview.hidden = isWallHangingProduct(product);
+    if (showcaseImage && !isWallHangingProduct(product)) showcaseImage.hidden = true;
     syncHardwarePreviewSample(product);
     renderPreviewSelectionLegend(colourSelections, product, hardware);
 
@@ -1394,7 +1417,10 @@
     }
 
     if (previewMeta) {
-      if (isCustomProduct(product)) {
+      if (isWallHangingProduct(product)) {
+        const count=Math.min(20,Math.max(1,Math.trunc(Number(quantity)||1)));
+        previewMeta.textContent=`Quantity ${count} | Unit price: CA${formatCents(product.basePrice)} | Design total: CA${formatCents(product.basePrice*count)}`;
+      } else if (isCustomProduct(product)) {
         const price = product ? ` Starting at ${formatCents(product.basePrice)}.` : "";
         const personalizationSentence = personalization.phrase === "no personalization"
             ? "No personalization"
@@ -1421,7 +1447,14 @@
     }
 
     if (previewDescription) {
-      if (isCustomProduct(product)) {
+      if (isWallHangingProduct(product)) {
+        const lines=wallHanging.lettering(personalization.text);
+        previewDescription.textContent=(lines
+          ? `Bead lettering: ${lines.join(" / ")}`
+          : "Lettering does not fit: use up to nine letters or spaces per line, separated by /.")+
+          `\nHanging finish: ${product.attachmentDescription}`;
+        previewDescription.hidden=false;
+      } else if (isCustomProduct(product)) {
         previewDescription.textContent = [
           "Idea:",
           customDescription || "Start typing your custom idea...",
@@ -2967,10 +3000,6 @@
     applyRequestedIdea();
     form.addEventListener("input", renderHomeTreasurePreview);
     form.addEventListener("change", () => {
-      if (isWallHangingPreviewSelected()) {
-        renderHomeTreasurePreview();
-        return;
-      }
       syncCustomDescriptionField();
       syncPersonalizationField();
       renderHomeTreasurePreview();
@@ -3041,10 +3070,8 @@
       beginHomeTreasureOrder(form);
     });
     setupTreasureRequestSummary();
-    if (!isWallHangingPreviewSelected()) {
-      syncCustomDescriptionField();
-      syncPersonalizationField();
-    }
+    syncCustomDescriptionField();
+    syncPersonalizationField();
     renderHomeTreasurePreview();
     const storedRequestItems = loadStoredRequestItems();
     if (storedRequestItems.length && !requestedDesignValue()) {

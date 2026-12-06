@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { SEED_PRODUCTS } = require("../catalogue");
+const wallHanging = require("../../js/wall-hanging-preview");
 const slug = "merry-christmas-beaded-wall-hanging";
 const image = "images/christmas-collection/" + slug + "-reference.jpg";
 
@@ -31,12 +32,48 @@ test("December wall hanging remains isolated and unorderable", () => {
     "create.html?design="+slug+"#homeDesignBuilder"
   ]);
   const designer=fs.readFileSync(path.join(root,"create.html"),"utf8");
-  const panel=designer.match(/<section id="wallHangingPreview"[\s\S]*?<\/section>/)[0];
-  assert.ok(panel.includes(image));
-  assert.ok(panel.includes("CA$199.99"));
-  assert.match(panel,/Wooden dowel and cord/);
-  assert.doesNotMatch(panel,/<(?:input|select|button)\b|keychain|Coming Soon/i);
+  assert.ok(designer.indexOf('id="wallHangingReferenceCaption"') < designer.indexOf('id="homeDesignBuilder"'));
+  assert.equal(wallHanging.product.referenceImageUrl,image);
+  assert.deepEqual(wallHanging.product.previewPartDefaults,{Lettering:"Red","Christmas tree":"Green","Decorative details":"Green"});
+  assert.equal(wallHanging.product.previewAccentDefault,"Red");
+  assert.equal(wallHanging.product.basePrice,19999);
+  assert.equal(wallHanging.product.requiresHardwareSelection,false);
+  assert.equal(wallHanging.product.supportsPersonalization,true);
+  assert.match(wallHanging.product.attachmentDescription,/Wooden dowel, hanging cord/);
+  assert.doesNotMatch(designer,/Ordering is unavailable for this design|Coming Soon/i);
   const app=fs.readFileSync(path.join(root,"js/app.js"),"utf8");
   assert.doesNotMatch(app,/November|november-2026|design=glow-in-the-dark-christmas-ornament/i);
   assert.match(app,/Preview the December Exclusive/);
+});
+
+test("wall hanging lettering is rendered as beads and fits bounded rows", () => {
+  assert.deepEqual(wallHanging.lettering(""),["MERRY","CHRISTMAS"]);
+  assert.deepEqual(wallHanging.lettering("happy holidays"),["HAPPY","HOLIDAYS"]);
+  assert.deepEqual(wallHanging.lettering("Gladlyn / Noël"),null);
+  assert.equal(wallHanging.lettering("ABCDEFGHIJ"),null);
+  assert.deepEqual(wallHanging.lettering("SAM / JO"),["SAM","JO"]);
+  const preview={id:"test",dataset:{}};
+  const paint=value=>({White:"#fff",Red:"#f00",Green:"#080"}[value]);
+  wallHanging.render(preview,{mainColour:"White",partSelections:[]},"",paint);
+  const original=preview.innerHTML;
+  wallHanging.render(preview,{mainColour:"White",partSelections:[]},"SAM",paint);
+  assert.notEqual(preview.innerHTML,original);
+  assert.doesNotMatch(preview.innerHTML,/<text\b|>SAM</);
+});
+
+test("wall hanging customization preserves the reference proportions and fixed bead positions", () => {
+  const preview={id:"test",dataset:{}};
+  const draw=(wording,mainColour,accentColour)=> {
+    wallHanging.render(preview,{mainColour,accentColour,partSelections:[]},wording,value=>({White:"#fff",Blue:"#3478d4",Red:"#f00",Pink:"#f8c",Green:"#080"}[value]));
+    return preview.innerHTML;
+  };
+  const original=draw("","White","Red");
+  const customised=draw("ABCDEGHIJ / SAM","Blue","Pink");
+  const shape=html=>html.replace(/ fill="#[a-f0-9]+"/gi,"");
+  const layer=(html,name)=>html.match(new RegExp('<g data-layer="'+name+'"[^>]*>[\\s\\S]*?</g>'))[0];
+  assert.match(original,/viewBox="0 0 1254 1254"/);
+  for(const name of ["panel","dowel","fringe"]) assert.equal(shape(layer(original,name)),shape(layer(customised,name)));
+  assert.equal((layer(original,"fringe").match(/<path/g)||[]).length,17);
+  assert.notEqual(layer(original,"lettering-0"),layer(customised,"lettering-0"));
+  for(const row of [0,1]) assert.equal(shape(layer(original,"lettering-"+row)),shape(layer(customised,"lettering-"+row)));
 });

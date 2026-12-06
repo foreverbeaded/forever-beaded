@@ -1,0 +1,31 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { SEED_PRODUCTS } = require("../catalogue");
+const slug = "merry-christmas-beaded-wall-hanging";
+const image = "images/christmas-collection/" + slug + "-reference.jpg";
+
+test("December wall hanging remains isolated and unorderable", () => {
+  const root = path.join(__dirname,"../..");
+  assert.ok(!SEED_PRODUCTS.some(p=>p.slug===slug));
+  assert.equal(SEED_PRODUCTS.find(p=>p.id===193).basePriceCents,3500);
+  assert.ok(fs.statSync(path.join(root,image)).size>0);
+  for (const entry of ["christmas-collection.html","js/product-catalogue.js"]) {
+    assert.ok(!fs.readFileSync(path.join(root,entry),"utf8").includes(slug),entry);
+  }
+  for (const entry of ["monthly-exclusive.html","index.html","collections.html"]) {
+    const html=fs.readFileSync(path.join(root,entry),"utf8");
+    assert.ok(html.includes(image),entry);
+    assert.doesNotMatch(html,/November Exclusive|november-2026|glow-in-the-dark-christmas-ornament/i,entry);
+  }
+  const monthly=fs.readFileSync(path.join(root,"monthly-exclusive.html"),"utf8");
+  const card=monthly.match(/<article class="monthly-exclusive-card"[\s\S]*?<\/article>/)[0];
+  assert.match(card,/data-status="draft"/);
+  assert.match(card,/Coming Soon/);
+  assert.ok(card.includes("Provisional price: CA$199.99"));
+  assert.doesNotMatch(card,/<(?:form|button|a)\b|data-product-id|229\.99/);
+  const app=fs.readFileSync(path.join(root,"js/app.js"),"utf8");
+  assert.doesNotMatch(app,/November|november-2026|design=glow-in-the-dark-christmas-ornament/i);
+  assert.match(app,/Preview the December Exclusive/);
+});

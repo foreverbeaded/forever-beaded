@@ -298,7 +298,12 @@
     preload.src = requestedUrl;
   };
 
+  const wallHangingPreviewSlug = () => document.getElementById("wallHangingPreview")?.dataset.designSlug;
+  const isWallHangingPreviewSelected = () => Boolean(wallHangingPreviewSlug()
+    && document.getElementById("homeTreasureDesign")?.value === wallHangingPreviewSlug());
+
   const getSelectedProduct = () => {
+    if (isWallHangingPreviewSelected()) return null;
     const designDropdown = document.getElementById("homeTreasureDesign");
     const selectedSlug = String(designDropdown?.value || "").trim();
     const selectedProduct = productCatalogue.find(product => product.slug === selectedSlug);
@@ -583,11 +588,19 @@
       ? '<option value="" disabled>Please choose an available design</option>'
       : "";
     select.innerHTML = [invalidOption, ...groups, customIdeaOption].filter(Boolean).join("");
+    const wallHangingSlug = wallHangingPreviewSlug();
+    if (wallHangingSlug) {
+      const group = document.createElement("optgroup");
+      group.label = "December Limited Edition";
+      group.append(new Option(document.getElementById("wallHangingTitle").textContent, wallHangingSlug));
+      select.append(group);
+    }
     if (invalidRequestedDesign()) {
       select.value = "";
     } else {
       const currentProduct = selectableProducts.find(product => product.slug === currentValue);
-      select.value = currentProduct?.slug || fallbackProduct?.slug || selectableProducts[0].slug;
+      select.value = wallHangingSlug && currentValue === wallHangingSlug
+        ? wallHangingSlug : currentProduct?.slug || fallbackProduct?.slug || selectableProducts[0].slug;
     }
   };
 
@@ -602,6 +615,7 @@
 
   const requestedDesignSlug = () => {
     const requested = requestedDesignValue();
+    if (requested && requested === wallHangingPreviewSlug()) return requested;
     const product = productForRequestedSlug(requested);
     return product && isSelectableProduct(product) ? product.slug : "";
   };
@@ -1067,6 +1081,24 @@
   const renderHomeTreasurePreview = () => {
     const preview = document.getElementById("homeTreasurePreview");
     if (!preview) return;
+    const wallHanging = document.getElementById("wallHangingPreview");
+    if (wallHanging) {
+      const selected = isWallHangingPreviewSelected();
+      const layout = wallHanging.closest(".chapter-two-layout");
+      const wasSelected = layout.classList.contains("is-wall-hanging-preview");
+      wallHanging.hidden = !selected;
+      layout.classList.toggle("is-wall-hanging-preview", selected);
+      document.getElementById("designerIntro").hidden = selected;
+      if (selected || wasSelected) {
+        const button = document.getElementById("homeTreasureButton");
+        button.disabled = selected || button.form.dataset.submitting === "true";
+      }
+      if (selected) {
+        document.getElementById("selectedDesignSummary").textContent =
+          "Selected Design: " + document.getElementById("wallHangingTitle").textContent;
+        return;
+      }
+    }
 
     const product = getSelectedProduct();
     const design = product?.name || "Design unavailable";
@@ -2237,6 +2269,7 @@
   }
 
   const beginHomeTreasureOrder = (form) => {
+    if (isWallHangingPreviewSelected()) return;
     checkoutTrace("Create My Treasure submitted");
     if (form.dataset.submitting === "true") return;
     if (!getSelectedProduct()) {
@@ -2802,6 +2835,7 @@
   };
 
   const submitHomeTreasureOrder = async (form, confirmedAddress) => {
+    if (isWallHangingPreviewSelected()) return;
     const button = document.getElementById("homeTreasureButton");
     checkoutTrace("submitHomeTreasureOrder called", {
       hasConfirmedAddress: Boolean(confirmedAddress),
@@ -2933,6 +2967,10 @@
     applyRequestedIdea();
     form.addEventListener("input", renderHomeTreasurePreview);
     form.addEventListener("change", () => {
+      if (isWallHangingPreviewSelected()) {
+        renderHomeTreasurePreview();
+        return;
+      }
       syncCustomDescriptionField();
       syncPersonalizationField();
       renderHomeTreasurePreview();
@@ -3003,8 +3041,10 @@
       beginHomeTreasureOrder(form);
     });
     setupTreasureRequestSummary();
-    syncCustomDescriptionField();
-    syncPersonalizationField();
+    if (!isWallHangingPreviewSelected()) {
+      syncCustomDescriptionField();
+      syncPersonalizationField();
+    }
     renderHomeTreasurePreview();
     const storedRequestItems = loadStoredRequestItems();
     if (storedRequestItems.length && !requestedDesignValue()) {

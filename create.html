@@ -839,6 +839,25 @@
       }
     }
   </style>
+  <style>
+    .world-create .chapter-two-layout.is-wall-hanging-preview{grid-template-columns:minmax(0,660px);justify-content:center}
+    .world-create .is-wall-hanging-preview .editorial-showcase,
+    .world-create .is-wall-hanging-preview .treasure-builder > :not(.builder-grid):not(#wallHangingPreview),
+    .world-create .is-wall-hanging-preview .builder-grid > :not(.design-selector-field){display:none!important}
+    .world-create .is-wall-hanging-preview .treasure-builder{grid-column:1;grid-row:1}
+    .world-create #wallHangingPreview[hidden]{display:none}
+    .world-create #wallHangingPreview{margin-top:16px;padding:14px;color:#fff6df;background:#43171e;border:1px solid #b38d52;border-radius:8px}
+    .world-create #wallHangingPreview h3{margin-top:0}
+    @media(max-width:480px){
+      .world-create .is-wall-hanging-preview #homeTreasureDesign{padding-inline:9px 24px;font-size:13px}
+    }
+    .world-create #wallHangingPreview figure{margin:0}
+    .world-create #wallHangingPreview img{display:block;width:min(100%,420px);height:auto;margin:auto;border:2px solid #f0ce79;border-radius:8px}
+    .world-create #wallHangingPreview figcaption{margin:6px 0 14px;text-align:center;font-size:12px;color:#efdbc0}
+    .world-create .wall-hanging-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:14px 0}
+    .world-create .wall-hanging-details dt{font-weight:700;color:#f0ce79}
+    .world-create .wall-hanging-details dd{margin:3px 0 0}
+  </style>
   <link rel="stylesheet" href="css/site-butterflies.css?v=gentle-1">
   <link rel="stylesheet" href="css/chapter-navigation.css?v=chapter-1">
   <link rel="stylesheet" href="css/chapter-order-navigation.css?v=chapter-order-2">
@@ -869,7 +888,7 @@
       <div class="section-heading narrow">
         <p class="chapter-kicker">Chapter Three</p>
         <h1 id="customTitle">Create Your Own Treasure</h1>
-        <p>Choose a design, colours, hardware, and quantity. The preview updates as your idea begins to take shape.</p>
+        <p id="designerIntro">Choose a design, colours, hardware, and quantity. The preview updates as your idea begins to take shape.</p>
         <p id="selectedDesignSummary" class="selected-design-summary" aria-live="polite">Selected Design: Loading…</p>
       </div>
 
@@ -1001,6 +1020,21 @@
           </div>
           <div id="homeOrderStatus" class="cart-payment-note" role="status" aria-live="polite"></div>
           <button id="homeTreasureButton" class="gold-button treasure-submit" type="submit">Create My Treasure</button>
+          <section id="wallHangingPreview" data-design-slug="merry-christmas-beaded-wall-hanging" aria-labelledby="wallHangingTitle" hidden>
+            <h3 id="wallHangingTitle">Merry Christmas Beaded Wall Hanging</h3>
+            <p><strong>CA$199.99</strong></p>
+            <figure>
+              <img src="images/christmas-collection/merry-christmas-beaded-wall-hanging-reference.jpg" width="1254" height="1254" loading="lazy" alt="Red Merry Christmas bead lettering above a green tree on white beadwork, suspended from a wooden dowel with beaded fringe">
+              <figcaption>Design preview</figcaption>
+            </figure>
+            <dl class="wall-hanging-details">
+              <div><dt>Palette</dt><dd>Red, green and white</dd></div>
+              <div><dt>Hanging finish</dt><dd>Wooden dowel and cord</dd></div>
+              <div><dt>Lower edge</dt><dd>Beaded fringe</dd></div>
+              <div><dt>Lettering</dt><dd>Merry Christmas</dd></div>
+            </dl>
+            <p>Ordering is unavailable for this design.</p>
+          </section>
         </form>
       </div>
     </section>
@@ -1015,7 +1049,7 @@
     </section>
   <script src="js/product-catalogue.js?v=christmas-release-20261106"></script>
   <script src="js/payment-email.js?v=universal-email-20261107"></script>
-  <script src="js/garden.js?v=frog-blossom-release-20261027"></script>
+  <script src="js/garden.js?v=december-designer-20261206"></script>
   <script src="js/world-pages.js?v=clean-worlds-1"></script>
   <script src="js/site-butterflies.js?v=homepage-book-only-20260731"></script>
   <script src="js/chapter-order-navigation.js?v=fall-merge-20261002"></script>

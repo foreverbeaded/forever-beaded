@@ -1022,6 +1022,17 @@ test("uses the provisional trusted Frog and Blossom prices and personalization l
   });
 });
 
+test("the December wall hanging preview cannot be ordered directly", async () => {
+  await withServer({}, async ({ app, baseUrl }) => {
+    const response = await postOrder(baseUrl, validOrder({
+      items: [{ productId: "merry-christmas-beaded-wall-hanging", quantity: 1, unitPriceCents: 19999, colours: "Red, Green, White" }]
+    }));
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /selected products is not available/);
+    assert.equal((await dbGet(app.locals.db,"SELECT COUNT(*) AS count FROM orders")).count,0);
+  });
+});
+
 test("uses the trusted November ornament price instead of the browser total", async () => {
   await withServer({}, async ({ baseUrl }) => {
     const response = await postOrder(baseUrl, validOrder({
